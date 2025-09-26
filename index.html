@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Markdown Editor</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Inter Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Load Marked.js for Markdown parsing -->
+    <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #3b82f6; /* Tailwind blue-500 */
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6; /* Gray-100 */
+        }
+
+        /* Custom styles for the markdown preview area to ensure generated HTML looks good */
+        #preview h1, #preview h2, #preview h3, #preview h4 {
+            margin-top: 1.5rem;
+            margin-bottom: 0.75rem;
+            font-weight: 700;
+        }
+        #preview h1 { font-size: 2.25rem; border-bottom: 2px solid #e5e7eb; padding-bottom: 0.5rem; }
+        #preview h2 { font-size: 1.75rem; border-bottom: 1px solid #f3f4f6; padding-bottom: 0.3rem; }
+        #preview h3 { font-size: 1.5rem; }
+        #preview p, #preview ul, #preview ol, #preview blockquote {
+            margin-bottom: 1rem;
+            line-height: 1.625;
+        }
+        #preview ul { list-style-type: disc; padding-left: 1.5rem; }
+        #preview ol { list-style-type: decimal; padding-left: 1.5rem; }
+        #preview li { margin-bottom: 0.5rem; }
+        #preview blockquote {
+            padding: 0.5rem 1rem;
+            border-left: 4px solid var(--primary-color);
+            background-color: #eff6ff; /* Blue-50 */
+            color: #1f2937;
+            font-style: italic;
+            border-radius: 0.375rem;
+        }
+        #preview pre {
+            background-color: #1f2937; /* Gray-800 */
+            color: #f9fafb; /* Gray-50 */
+            padding: 1rem;
+            border-radius: 0.5rem;
+            overflow-x: auto;
+            margin-bottom: 1rem;
+            font-family: monospace;
+        }
+        #preview code:not(pre code) {
+            background-color: #e5e7eb; /* Gray-200 */
+            color: #b91c1c; /* Red-700 */
+            padding: 0.1rem 0.3rem;
+            border-radius: 0.25rem;
+            font-family: monospace;
+            font-size: 0.875rem;
+        }
+        #preview a {
+            color: var(--primary-color);
+            text-decoration: underline;
+        }
+
+        /* Ensure editor and preview panels take full viewport height on large screens */
+        .editor-container {
+            height: calc(100vh - 4rem); /* Full height minus header */
+        }
+        
+        /* On small screens, ensure both panels are scrollable */
+        @media (max-width: 767px) {
+            .editor-container {
+                height: auto;
+                min-height: calc(100vh - 4rem);
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <header class="bg-white shadow-md p-4 sticky top-0 z-10">
+        <h1 class="text-2xl font-bold text-gray-800">✍️ Live Markdown Previewer</h1>
+    </header>
+
+    <!-- Main Editor Container (Responsive Grid) -->
+    <main class="editor-container grid grid-cols-1 md:grid-cols-2 gap-4 p-4">
+
+        <!-- 1. Markdown Input (Left Column) -->
+        <div class="bg-white shadow-lg rounded-xl overflow-hidden flex flex-col">
+            <div class="p-3 bg-gray-100 border-b border-gray-200">
+                <h2 class="text-lg font-semibold text-gray-700">Markdown Source</h2>
+            </div>
+            <textarea
+                id="markdown-input"
+                class="flex-grow p-4 text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none font-mono text-sm leading-relaxed"
+                placeholder="Start typing your Markdown here..."
+                oninput="updatePreview()"
+            ></textarea>
+        </div>
+
+        <!-- 2. HTML Preview (Right Column) -->
+        <div class="bg-white shadow-lg rounded-xl overflow-hidden flex flex-col">
+            <div class="p-3 bg-blue-500 border-b border-blue-600">
+                <h2 class="text-lg font-semibold text-white">Rendered Preview</h2>
+            </div>
+            <div
+                id="preview"
+                class="flex-grow p-6 overflow-y-auto text-gray-800"
+            >
+                <!-- Markdown content will be rendered here -->
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        const markdownInput = document.getElementById('markdown-input');
+        const preview = document.getElementById('preview');
+
+        /**
+         * Converts the markdown input to HTML using marked.js and updates the preview area.
+         */
+        function updatePreview() {
+            try {
+                const markdownText = markdownInput.value;
+                // marked.parse handles the conversion
+                preview.innerHTML = marked.parse(markdownText);
+            } catch (error) {
+                console.error('Error parsing Markdown:', error);
+                preview.innerHTML = `<div class="text-red-600 p-4 border border-red-300 bg-red-50 rounded">
+                    <strong>Error:</strong> Failed to render Markdown. Check console for details.
+                </div>`;
+            }
+        }
+
+        /**
+         * Initial setup: Set a default welcoming text and render it.
+         */
+        window.onload = function() {
+            // Set up marked options (optional, but good practice)
+            marked.setOptions({
+                gfm: true, // Use GitHub Flavored Markdown
+                breaks: true, // Use GFM line breaks
+                smartLists: true, // Use smart lists
+                sanitize: false // Do not sanitize HTML (be cautious in real apps)
+            });
+
+
+            markdownInput.value = `# Welcome to the Live Markdown Editor!
+
+This is a **fully responsive**, real-time editor built with Tailwind CSS and \`marked.js\`.
+
+---
+
+## Key Markdown Syntax Examples
+### Headings
+You can use hashes (\`#\`) for headings.
+
+### Lists and Text Styles
+* Use a single asterisk (\`*\`) for *italics*.
+* Use double asterisks (\`**\`) for **bold text**.
+* Use a dash (\`-\`) for list items.
+
+### Code Blocks
+To insert a code block, use three backticks (\`\`\`):
+\`\`\`javascript
+function calculateSum(a, b) {
+    return a + b;
+}
+console.log(calculateSum(5, 7));
+\`\`\`
+
+### Blockquotes
+> Use a greater than sign (\`>\`) for blockquotes. This is great for emphasizing citations or notes.
+
+### Links
+[Google Search](https://www.google.com)
+
+Try modifying this text to see the changes update instantly!
+`;
+            updatePreview();
+        };
+
+        // Attach event listener to handle updates automatically
+        markdownInput.addEventListener('input', updatePreview);
+
+    </script>
+
+</body>
+</html>
